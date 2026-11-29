@@ -14,8 +14,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --accent: #0A84FF;
-      --accent-soft: rgba(10, 132, 255, 0.24);
+      --accent: #00B4FF;
+      --accent-soft: rgba(0, 180, 255, 0.28);
       --bg-main: #000000;
       --bg-card: #141416;
       --bg-glass: rgba(20, 20, 24, 0.78);
@@ -152,9 +152,9 @@
   <header class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 lg:px-10 safe-top">
     <div class="glass rounded-2xl px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 max-w-[1440px] mx-auto shadow-lg">
       <!-- Logo -->
-      <button onclick="setFilter('all')" class="flex items-center gap-2 group focus:outline-none flex-shrink-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm sm:text-lg shadow-md transition-transform group-hover:scale-105" style="background: var(--accent)">
-          ▶
+      <button onclick="setFilter('all')" class="flex items-center gap-2.5 group focus:outline-none flex-shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-black flex items-center justify-center shadow-md ring-1 ring-cyan-400/35 transition-transform group-hover:scale-105">
+          <img src="/logo.png" alt="Kono TV" class="w-full h-full object-cover scale-125" />
         </div>
         <div class="text-left leading-none flex items-center">
           <span class="text-lg sm:text-xl font-bold tracking-tight">kono</span>
@@ -478,7 +478,7 @@
       watchLater: loadStore('kono_watchlater', []),
       likes: loadStore('kono_likes', []),
       continueWatching: loadStore('kono_continue', []),
-      accent: loadStore('kono_accent', '#0A84FF'),
+      accent: loadStore('kono_accent', '#00B4FF'),
       theme: loadStore('kono_theme', 'oled'),
       tmdbKey: loadStore('kono_tmdb', '')
     };
