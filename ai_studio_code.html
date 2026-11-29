@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>kono tv — Filmes e Séries</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.22);
+      --bg-main: #000000;
+      --bg-card: #141416;
+      --bg-glass: rgba(20, 20, 24, 0.72);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --text-main: #F5F5F7;
+      --text-muted: #8E8E93;
+    }
+
+    body.theme-space {
+      --bg-main: #0D1017;
+      --bg-card: #171B26;
+      --bg-glass: rgba(23, 27, 38, 0.76);
+    }
+
+    body.theme-light {
+      --bg-main: #F5F5F7;
+      --bg-card: #FFFFFF;
+      --bg-glass: rgba(255, 255, 255, 0.78);
+      --border-glass: rgba(0, 0, 0, 0.08);
+      --text-main: #1D1D1F;
+      --text-muted: #6E6E73;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+      padding-bottom: 84px;
+    }
+
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border-glass);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 8px 24px var(--accent-soft);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    }
+    .btn-accent:hover {
+      filter: brightness(1.1);
+      transform: scale(1.02);
+    }
+    .btn-accent:active {
+      transform: scale(0.97);
+    }
+
+    .media-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .media-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      border-color: var(--accent);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .nav-pill.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(0deg, var(--bg-main) 4%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.25) 100%),
+                  linear-gradient(90deg, var(--bg-main) 0%, rgba(0,0,0,0.6) 45%, transparent 100%);
+    }
+    body.theme-light .hero-gradient {
+      background: linear-gradient(0deg, var(--bg-main) 6%, rgba(245,245,247,0.5) 60%, rgba(0,0,0,0.1) 100%),
+                  linear-gradient(90deg, var(--bg-main) 0%, rgba(245,245,247,0.7) 45%, transparent 100%);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="theme-oled">
+
+  <!-- TOP NAVBAR (APPLE STYLE) -->
+  <header class="fixed top-0 left-0 right-0 z-40 px-4 md:px-10 pt-3">
+    <div class="glass rounded-2xl px-4 md:px-6 h-16 flex items-center justify-between gap-4 max-w-[1440px] mx-auto shadow-lg">
+      <!-- Logo -->
+      <button onclick="setFilter('all')" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md transition-transform group-hover:scale-105" style="background: var(--accent)">
+          ▶
+        </div>
+        <div class="text-left leading-none">
+          <span class="text-xl font-bold tracking-tight">kono</span>
+          <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md ml-0.5 border border-current opacity-80">tv</span>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex items-center gap-1.5 p-1 rounded-xl" style="background: rgba(128,128,128,0.12)">
+        <button data-nav="all" onclick="setFilter('all')" class="nav-pill active px-4 py-1.5 rounded-lg text-sm font-medium transition">Início</button>
+        <button data-nav="movie" onclick="setFilter('movie')" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-medium transition">Filmes</button>
+        <button data-nav="series" onclick="setFilter('series')" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-medium transition">Séries</button>
+        <button data-nav="mylist" onclick="setFilter('mylist')" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-medium transition">Minha Lista</button>
+        <button data-nav="watchlater" onclick="setFilter('watchlater')" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-medium transition">Ver Depois</button>
+      </nav>
+
+      <!-- Search & Settings -->
+      <div class="flex items-center gap-2.5 flex-1 md:flex-initial justify-end">
+        <div class="relative w-full max-w-[220px] md:max-w-[260px]">
+          <input id="searchInput" type="text" placeholder="Buscar filmes, séries..." oninput="handleSearch(this.value)"
+            class="w-full rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none transition border"
+            style="background: rgba(128,128,128,0.14); border-color: var(--border-glass); color: var(--text-main);" />
+          <svg class="w-4 h-4 absolute left-3 top-2.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </div>
+
+        <button onclick="openSettings()" title="Personalizar Cores e API"
+          class="p-2.5 rounded-xl border transition hover:scale-105 flex items-center gap-1.5"
+          style="background: rgba(128,128,128,0.14); border-color: var(--border-glass);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+          </svg>
+          <span class="hidden sm:inline text-xs font-semibold">Aparência</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-[1440px] mx-auto">
+    <!-- HERO BANNER -->
+    <section id="heroSection" class="relative w-full min-h-[72vh] md:min-h-[80vh] flex items-end pb-12 pt-28 px-5 md:px-12 overflow-hidden">
+      <div id="heroBackdrop" class="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"></div>
+      <div class="hero-gradient absolute inset-0"></div>
+
+      <div class="relative z-10 max-w-2xl space-y-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+          <span class="px-2.5 py-1 rounded-full text-white" style="background: var(--accent)">Destaque Kono</span>
+          <span id="heroBadgeType" class="px-2.5 py-1 rounded-full glass">Original</span>
+          <span class="px-2.5 py-1 rounded-full glass">4K Dolby Vision</span>
+          <span id="heroRating" class="px-2.5 py-1 rounded-full glass">★ 9.4</span>
+        </div>
+
+        <h1 id="heroTitle" class="text-4xl md:text-6xl font-extrabold tracking-tight leading-none"></h1>
+        <p id="heroDesc" class="text-sm md:text-base leading-relaxed opacity-85 line-clamp-3"></p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button id="heroPlayBtn" class="btn-accent px-7 py-3.5 rounded-2xl font-semibold text-sm md:text-base flex items-center gap-2">
+            <span>▶</span> Assistir Agora
+          </button>
+          <button id="heroListBtn" class="glass px-5 py-3.5 rounded-2xl font-semibold text-sm hover:scale-105 transition flex items-center gap-2"></button>
+          <button id="heroLaterBtn" class="glass px-5 py-3.5 rounded-2xl font-semibold text-sm hover:scale-105 transition flex items-center gap-2"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTENT SECTIONS -->
+    <div id="catalogContainer" class="px-5 md:px-12 space-y-10 -mt-4 relative z-20">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION (APPLE TV APP STYLE) -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass px-2 py-2 flex justify-around items-center border-t" style="border-color: var(--border-glass)">
+    <button data-nav="all" onclick="setFilter('all')" class="nav-pill active flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <span>🏠</span><span>Início</span>
+    </button>
+    <button data-nav="movie" onclick="setFilter('movie')" class="nav-pill flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <span>🎬</span><span>Filmes</span>
+    </button>
+    <button data-nav="series" onclick="setFilter('series')" class="nav-pill flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <span>📺</span><span>Séries</span>
+    </button>
+    <button data-nav="mylist" onclick="setFilter('mylist')" class="nav-pill flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <span>✓</span><span>Lista</span>
+    </button>
+    <button data-nav="watchlater" onclick="setFilter('watchlater')" class="nav-pill flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <span>🕒</span><span>Depois</span>
+    </button>
+  </nav>
+
+  <!-- DETAIL MODAL -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="glass animate-modal rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="relative h-60 md:h-80 bg-black flex-shrink-0">
+        <img id="modalBanner" src="" alt="" class="w-full h-full object-cover opacity-85" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent"></div>
+        <button onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full glass text-white flex items-center justify-center hover:scale-110 transition">✕</button>
+        <div class="absolute bottom-4 left-6 right-6 text-white">
+          <div id="modalMeta" class="text-xs font-semibold opacity-80 mb-1"></div>
+          <h2 id="modalTitle" class="text-2xl md:text-4xl font-bold"></h2>
+        </div>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <div class="flex flex-wrap gap-2.5">
+          <button id="modalPlayBtn" class="btn-accent px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2">▶ Reproduzir</button>
+          <button id="modalListBtn" class="glass px-4 py-3 rounded-xl font-semibold text-sm"></button>
+          <button id="modalLaterBtn" class="glass px-4 py-3 rounded-xl font-semibold text-sm"></button>
+          <button id="modalLikeBtn" class="glass px-4 py-3 rounded-xl font-semibold text-sm"></button>
+        </div>
+
+        <p id="modalDesc" class="text-sm md:text-base leading-relaxed opacity-85"></p>
+
+        <!-- Episodes if series -->
+        <div id="modalEpisodesWrap" class="hidden space-y-3 pt-2 border-t" style="border-color: var(--border-glass)">
+          <h3 class="font-bold text-sm uppercase tracking-wider opacity-75">Episódios Disponíveis</h3>
+          <div id="modalEpisodes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO PLAYER MODAL -->
+  <div id="playerModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/95 p-3 md:p-8">
+    <div class="w-full max-w-5xl space-y-3 animate-modal">
+      <div class="flex items-center justify-between text-white">
+        <div>
+          <span class="text-xs uppercase tracking-widest opacity-60">Reproduzindo no Kono TV</span>
+          <h3 id="playerTitle" class="text-lg font-bold"></h3>
+        </div>
+        <button onclick="closePlayer()" class="px-4 py-2 rounded-xl glass text-white text-sm font-semibold hover:scale-105 transition">✕ Fechar Player</button>
+      </div>
+      <div id="playerContainer" class="w-full aspect-video rounded-2xl overflow-hidden bg-zinc-950 border border-white/10 shadow-2xl flex items-center justify-center">
+        <!-- Video / YouTube injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & CUSTOMIZATION MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="glass animate-modal rounded-3xl max-w-lg w-full p-6 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold">Personalizar Kono TV</h2>
+          <p class="text-xs opacity-70">Deixe a plataforma com a sua identidade</p>
+        </div>
+        <button onclick="closeSettings()" class="w-8 h-8 rounded-full glass flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Theme Mode -->
+      <div class="space-y-2.5">
+        <label class="text-xs font-bold uppercase tracking-wider opacity-70">Estilo de Fundo (Modo Apple)</label>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="setThemeMode('oled')" class="p-3 rounded-2xl border text-center text-xs font-semibold transition hover:scale-105 bg-black text-white border-white/20">Preto OLED</button>
+          <button onclick="setThemeMode('space')" class="p-3 rounded-2xl border text-center text-xs font-semibold transition hover:scale-105 bg-[#171B26] text-white border-white/20">Cinza Espacial</button>
+          <button onclick="setThemeMode('light')" class="p-3 rounded-2xl border text-center text-xs font-semibold transition hover:scale-105 bg-[#F5F5F7] text-black border-black/15">Claro Apple</button>
+        </div>
+      </div>
+
+      <!-- Accent Color -->
+      <div class="space-y-2.5">
+        <label class="text-xs font-bold uppercase tracking-wider opacity-70">Cor de Destaque</label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="setAccentColor('#0A84FF')" class="w-9 h-9 rounded-full bg-[#0A84FF] ring-2 ring-white/20 hover:scale-110 transition" title="Azul Apple"></button>
+          <button onclick="setAccentColor('#FF375F')" class="w-9 h-9 rounded-full bg-[#FF375F] ring-2 ring-white/20 hover:scale-110 transition" title="Rosa Cinema"></button>
+          <button onclick="setAccentColor('#E50914')" class="w-9 h-9 rounded-full bg-[#E50914] ring-2 ring-white/20 hover:scale-110 transition" title="Vermelho Streaming"></button>
+          <button onclick="setAccentColor('#BF5AF2')" class="w-9 h-9 rounded-full bg-[#BF5AF2] ring-2 ring-white/20 hover:scale-110 transition" title="Roxo Neon"></button>
+          <button onclick="setAccentColor('#30D158')" class="w-9 h-9 rounded-full bg-[#30D158] ring-2 ring-white/20 hover:scale-110 transition" title="Esmeralda"></button>
+          <button onclick="setAccentColor('#FF9F0A')" class="w-9 h-9 rounded-full bg-[#FF9F0A] ring-2 ring-white/20 hover:scale-110 transition" title="Âmbar Ouro"></button>
+          <label class="flex items-center gap-2 text-xs font-medium cursor-pointer ml-1">
+            <span>Outra:</span>
+            <input id="customColorPicker" type="color" value="#0A84FF" oninput="setAccentColor(this.value)" class="w-9 h-9 rounded-full cursor-pointer bg-transparent border-0" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TMDB Integration -->
+      <div class="space-y-2.5 pt-3 border-t" style="border-color: var(--border-glass)">
+        <label class="text-xs font-bold uppercase tracking-wider opacity-70">Conectar Catálogo Real (TMDB API Grátis)</label>
+        <p class="text-xs opacity-75 leading-relaxed">Cole sua chave gratuita da API do <b>themoviedb.org</b> para carregar milhares de filmes e séries reais com capas e trailers automáticos.</p>
+        <div class="flex gap-2">
+          <input id="tmdbKeyInput" type="text" placeholder="Cole sua API Key do TMDB aqui..."
+            class="flex-1 rounded-xl px-3 py-2 text-xs border focus:outline-none"
+            style="background: rgba(128,128,128,0.12); border-color: var(--border-glass); color: var(--text-main);" />
+          <button onclick="saveTmdbKey()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold">Conectar</button>
+        </div>
+        <button onclick="clearTmdbKey()" class="text-[11px] opacity-60 hover:opacity-100 underline">Usar catálogo demonstrativo embutido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 right-5 z-[70] glass px-4 py-3 rounded-2xl text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-3"></div>
+
+  <script>
+    // ====== CATALOGO NATIVO (DOMÍNIO PÚBLICO / DEMO PREMIUM) ======
+    const DEMO_CATALOG = [
+      {
+        id: 'k1',
+        title: 'Sintel: A Busca pelo Dragão',
+        type: 'movie',
+        genre: 'Fantasia • Aventura',
+        year: '2025',
+        rating: '9.4',
+        duration: '15m • 4K HDR',
+        desc: 'Uma jovem solitária cruza terras congeladas e reinos esquecidos em busca de um dragão que salvou sua vida, descobrindo um segredo comovente no fim da jornada.',
+        poster: makePoster('#1d2b64', '#f8cdda', 'SINTEL'),
+        backdrop: makePoster('#0f2027', '#2c5364', 'SINTEL • 4K'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4'
+      },
+      {
+        id: 'k2',
+        title: 'Tears of Steel',
+        type: 'movie',
+        genre: 'Ficção Científica • Ação',
+        year: '2026',
+        rating: '9.1',
+        duration: '12m • Dolby Vision',
+        desc: 'Em uma Amsterdã futurista dominada por inteligências artificiais, um grupo de guerreiros e cientistas luta para salvar a humanidade antes que o tempo acabe.',
+        poster: makePoster('#141e30', '#243b55', 'TEARS OF STEEL'),
+        backdrop: makePoster('#090d16', '#3a1c71', 'TEARS OF STEEL'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+      },
+      {
+        id: 'k3',
+        title: 'Horizonte Subterrâneo',
+        type: 'series',
+        genre: 'Suspense • Sci-Fi',
+        year: '2026',
+        rating: '9.6',
+        duration: '1 Temporada • 4 Episódios',
+        desc: 'Quando sinais misteriosos surgem sob o oceano Atlântico, uma equipe de pesquisadores descobre uma civilização escondida e uma conspiração global.',
+        poster: makePoster('#0f0c29', '#302b63', 'HORIZONTE'),
+        backdrop: makePoster('#000428', '#004e92', 'HORIZONTE'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        episodes: ['Ep 1: O Sinal', 'Ep 2: Águas Profundas', 'Ep 3: A Câmara', 'Ep 4: Retorno']
+      },
+      {
+        id: 'k4',
+        title: 'Big Buck Bunny',
+        type: 'movie',
+        genre: 'Animação • Família',
+        year: '2024',
+        rating: '8.9',
+        duration: '10m • Full HD',
+        desc: 'Um coelho gigante de coração enorme decide dar uma lição inesquecível em três roedores travessos que tiram a paz da floresta.',
+        poster: makePoster('#134e5e', '#71b280', 'BUCK BUNNY'),
+        backdrop: makePoster('#11998e', '#38ef7d', 'BIG BUCK BUNNY'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        id: 'k5',
+        title: 'Crônicas de Néon',
+        type: 'series',
+        genre: 'Drama • Cyberpunk',
+        year: '2026',
+        rating: '9.3',
+        duration: '2 Temporadas',
+        desc: 'Na megacidade vertical de Neo-Sampa, uma hacker e um detetive unem forças para desvendar quem controla as memórias da população.',
+        poster: makePoster('#41295a', '#2F0743', 'NÉON'),
+        backdrop: makePoster('#200122', '#6f0000', 'CRÔNICAS DE NÉON'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        episodes: ['Ep 1: Código Zero', 'Ep 2: Memória Falsa', 'Ep 3: Bleed']
+      },
+      {
+        id: 'k6',
+        title: 'Velocidade Máxima',
+        type: 'movie',
+        genre: 'Ação • Corrida',
+        year: '2025',
+        rating: '8.7',
+        duration: '15m • 4K',
+        desc: 'Pilotos clandestinos enfrentam rotas extremas pelas montanhas em busca do troféu mais cobiçado do mundo automotivo.',
+        poster: makePoster('#3a1c71', '#d76d77', 'VELOCIDADE'),
+        backdrop: makePoster('#1f1c2c', '#928dab', 'VELOCIDADE MÁXIMA'),
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4'
+      }
+    ];
+
+    // Gera posters SVG elegantes para nunca quebrar imagem offline
+    function makePoster(c1, c2, text) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='900'>
+        <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='${c1}'/><stop offset='100%' stop-color='${c2}'/></linearGradient></defs>
+        <rect width='100%' height='100%' fill='url(#g)'/>
+        <circle cx='480' cy='140' r='180' fill='rgba(255,255,255,0.08)'/>
+        <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='rgba(255,255,255,0.92)' font-family='-apple-system,sans-serif' font-weight='800' font-size='42' letter-spacing='3'>${text}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    // ====== ESTADO DO APP (SALVO AUTOMATICAMENTE) ======
+    let state = {
+      catalog: [...DEMO_CATALOG],
+      filter: 'all',
+      search: '',
+      myList: loadStore('kono_mylist', []),
+      watchLater: loadStore('kono_watchlater', []),
+      likes: loadStore('kono_likes', []),
+      continueWatching: loadStore('kono_continue', []),
+      accent: loadStore('kono_accent', '#0A84FF'),
+      theme: loadStore('kono_theme', 'oled'),
+      tmdbKey: loadStore('kono_tmdb', '')
+    };
+
+    function loadStore(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val ? JSON.parse(val) : fallback;
+      } catch { return fallback; }
+    }
+    function saveStore(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    // ====== INICIALIZAÇÃO ======
+    window.addEventListener('DOMContentLoaded', async () => {
+      applyThemeAndColor();
+      if (state.tmdbKey) {
+        document.getElementById('tmdbKeyInput').value = state.tmdbKey;
+        await fetchTmdbCatalog(state.tmdbKey);
+      }
+      renderAll();
+    });
+
+    function applyThemeAndColor() {
+      setAccentColor(state.accent, false);
+      setThemeMode(state.theme, false);
+    }
+
+    function setAccentColor(hex, notify = true) {
+      state.accent = hex;
+      saveStore('kono_accent', hex);
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hex + '44');
+      document.getElementById('customColorPicker').value = hex;
+      if (notify) showToast('Cor atualizada!');
+    }
+
+    function setThemeMode(mode, notify = true) {
+      state.theme = mode;
+      saveStore('kono_theme', mode);
+      document.body.classList.remove('theme-oled', 'theme-space', 'theme-light');
+      document.body.classList.add('theme-' + mode);
+      if (notify) showToast('Tema aplicado!');
+    }
+
+    // ====== BUSCA E FILTROS ======
+    function setFilter(filter) {
+      state.filter = filter;
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-nav') === filter);
+      });
+      renderCatalog();
+      window.scrollTo({ top: filter === 'all' ? 0 : 280, behavior: 'smooth' });
+    }
+
+    function handleSearch(query) {
+      state.search = query.trim().toLowerCase();
+      renderCatalog();
+    }
+
+    // ====== RENDERIZAÇÃO ======
+    function renderAll() {
+      renderHero();
+      renderCatalog();
+    }
+
+    function renderHero() {
+      const item = state.catalog[0];
+      if (!item) return;
+      document.getElementById('heroBackdrop').style.backgroundImage = `url("${item.backdrop || item.poster}")`;
+      document.getElementById('heroTitle').textContent = item.title;
+      document.getElementById('heroDesc').textContent = item.desc;
+      document.getElementById('heroBadgeType').textContent = item.type === 'series' ? 'Série Original' : 'Filme 4K';
+      document.getElementById('heroRating').textContent = '★ ' + item.rating;
+
+      document.getElementById('heroPlayBtn').onclick = () => playItem(item.id);
+      updateActionButtons(item.id, 'heroListBtn', 'heroLaterBtn');
+    }
+
+    function updateActionButtons(id, listBtnId, laterBtnId) {
+      const inList = state.myList.includes(id);
+      const inLater = state.watchLater.includes(id);
+
+      const lb = document.getElementById(listBtnId);
+      const wb = document.getElementById(laterBtnId);
+      if (lb) {
+        lb.innerHTML = inList ? '✓ Na Minha Lista' : '+ Minha Lista';
+        lb.onclick = () => toggleList('myList', id);
+      }
+      if (wb) {
+        wb.innerHTML = inLater ? '🕒 Salvo p/ Depois' : '🕒 Ver Depois';
+        wb.onclick = () => toggleList('watchLater', id);
+      }
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalogContainer');
+      const hero = document.getElementById('heroSection');
+      container.innerHTML = '';
+
+      // Se tiver busca ou filtro específico, mostra grid focado
+      if (state.search || state.filter !== 'all') {
+        hero.classList.add('hidden');
+        container.classList.add('pt-28');
+
+        let items = state.catalog.filter(item => {
+          const matchesSearch = !state.search || item.title.toLowerCase().includes(state.search) || item.genre.toLowerCase().includes(state.search);
+          if (!matchesSearch) return false;
+          if (state.filter === 'movie') return item.type === 'movie';
+          if (state.filter === 'series') return item.type === 'series';
+          if (state.filter === 'mylist') return state.myList.includes(item.id);
+          if (state.filter === 'watchlater') return state.watchLater.includes(item.id);
+          return true;
+        });
+
+        const titles = {
+          all: 'Resultados da Busca',
+          movie: 'Catálogo de Filmes',
+          series: 'Séries & Originais',
+          mylist: 'Minha Lista',
+          watchlater: 'Ver Depois'
+        };
+
+        container.appendChild(createGridSection(titles[state.filter], items));
+        return;
+      }
+
+      // Modo Início (Home estilo Apple TV+)
+      hero.classList.remove('hidden');
+      container.classList.remove('pt-28');
+
+      if (state.continueWatching.length > 0) {
+        const cwItems = state.continueWatching.map(id => state.catalog.find(i => i.id === id)).filter(Boolean);
+        if (cwItems.length) container.appendChild(createRowSection('Continuar Assistindo', cwItems, true));
+      }
+
+      container.appendChild(createRowSection('Em Alta no Kono TV', state.catalog));
+      container.appendChild(createRowSection('Séries Imperdíveis', state.catalog.filter(i => i.type === 'series')));
+      container.appendChild(createRowSection('Cinema em 4K', state.catalog.filter(i => i.type === 'movie')));
+
+      if (state.myList.length > 0) {
+        const mlItems = state.myList.map(id => state.catalog.find(i => i.id === id)).filter(Boolean);
+        if (mlItems.length) container.appendChild(createRowSection('Sua Lista', mlItems));
+      }
+    }
+
+    function createRowSection(title, items, showProgress = false) {
+      const sec = document.createElement('section');
+      sec.className = 'space-y-3.5';
+      sec.innerHTML = `<h2 class="text-lg md:text-2xl font-bold tracking-tight">${title}</h2>`;
+
+      const row = document.createElement('div');
+      row.className = 'flex gap-4 overflow-x-auto hide-scrollbar pb-4 pt-1';
+      items.forEach(item => row.appendChild(createCard(item, 'w-44 md:w-56 flex-shrink-0', showProgress)));
+      sec.appendChild(row);
+      return sec;
+    }
+
+    function createGridSection(title, items) {
+      const sec = document.createElement('section');
+      sec.className = 'space-y-5 min-h-[60vh]';
+      sec.innerHTML = `<div class="flex items-baseline justify-between">
+        <h2 class="text-2xl md:text-3xl font-bold tracking-tight">${title}</h2>
+        <span class="text-xs opacity-60">${items.length} título(s)</span>
+      </div>`;
+
+      if (items.length === 0) {
+        sec.innerHTML += `<div class="glass rounded-3xl p-12 text-center space-y-2 opacity-80">
+          <div class="text-4xl">🎬</div>
+          <p class="font-semibold">Nenhum título encontrado aqui ainda.</p>
+          <p class="text-xs opacity-70">Adicione filmes ou séries usando os botões "+ Minha Lista" ou "Ver Depois".</p>
+        </div>`;
+        return sec;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-5';
+      items.forEach(item => grid.appendChild(createCard(item, 'w-full', false)));
+      sec.appendChild(grid);
+      return sec;
+    }
+
+    function createCard(item, sizeClass, showProgress) {
+      const card = document.createElement('div');
+      card.className = `media-card rounded-2xl overflow-hidden cursor-pointer relative group ${sizeClass}`;
+      card.onclick = () => openDetail(item.id);
+
+      const inList = state.myList.includes(item.id);
+      card.innerHTML = `
+        <div class="aspect-[2/3] relative overflow-hidden bg-zinc-900">
+          <img src="${item.poster}" alt="${item.title}" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent opacity-80"></div>
+          ${inList ? '<span class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full text-xs flex items-center justify-center text-white font-bold shadow" style="background:var(--accent)">✓</span>' : ''}
+          <div class="absolute bottom-3 left-3 right-3 text-white">
+            <div class="text-[10px] font-semibold uppercase tracking-wider opacity-75">${item.type === 'series' ? 'Série' : 'Filme'} • ★ ${item.rating}</div>
+            <h3 class="font-bold text-sm leading-tight truncate mt-0.5">${item.title}</h3>
+          </div>
+          ${showProgress ? '<div class="absolute bottom-0 left-0 right-0 h-1 bg-white/25"><div class="h-full w-2/3" style="background:var(--accent)"></div></div>' : ''}
+        </div>
+      `;
+      return card;
+    }
+
+    // ====== LISTAS E AÇÕES ======
+    function toggleList(listName, id) {
+      const arr = state[listName];
+      const idx = arr.indexOf(id);
+      if (idx > -1) {
+        arr.splice(idx, 1);
+        showToast(listName === 'myList' ? 'Removido da Minha Lista' : 'Removido de Ver Depois');
+      } else {
+        arr.unshift(id);
+        showToast(listName === 'myList' ? 'Adicionado à Minha Lista ✓' : 'Salvo em Ver Depois 🕒');
+      }
+      saveStore(listName === 'myList' ? 'kono_mylist' : 'kono_watchlater', arr);
+      renderAll();
+      if (currentDetailId === id) refreshDetailButtons(id);
+    }
+
+    function toggleLike(id) {
+      const idx = state.likes.indexOf(id);
+      if (idx > -1) state.likes.splice(idx, 1);
+      else state.likes.push(id);
+      saveStore('kono_likes', state.likes);
+      refreshDetailButtons(id);
+      showToast(idx > -1 ? 'Curtida removida' : 'Você curtiu este título ❤️');
+    }
+
+    // ====== MODAL DE DETALHES ======
+    let currentDetailId = null;
+    function openDetail(id) {
+      const item = state.catalog.find(i => i.id === id);
+      if (!item) return;
+      currentDetailId = id;
+
+      document.getElementById('modalBanner').src = item.backdrop || item.poster;
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalMeta').textContent = `${item.year} • ${item.genre} • ${item.duration} • ★ ${item.rating}`;
+      document.getElementById('modalDesc').textContent = item.desc;
+      document.getElementById('modalPlayBtn').onclick = () => playItem(item.id);
+
+      const epWrap = document.getElementById('modalEpisodesWrap');
+      const epList = document.getElementById('modalEpisodes');
+      if (item.type === 'series' && item.episodes?.length) {
+        epWrap.classList.remove('hidden');
+        epList.innerHTML = '';
+        item.episodes.forEach(ep => {
+          const btn = document.createElement('button');
+          btn.className = 'glass p-3 rounded-xl text-left text-xs font-semibold hover:scale-[1.02] transition flex items-center justify-between';
+          btn.innerHTML = `<span>${ep}</span><span style="color:var(--accent)">▶</span>`;
+          btn.onclick = () => playItem(item.id, ep);
+          epList.appendChild(btn);
+        });
+      } else {
+        epWrap.classList.add('hidden');
+      }
+
+      refreshDetailButtons(id);
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function refreshDetailButtons(id) {
+      updateActionButtons(id, 'modalListBtn', 'modalLaterBtn');
+      const likeBtn = document.getElementById('modalLikeBtn');
+      const liked = state.likes.includes(id);
+      likeBtn.innerHTML = liked ? '❤️ Curtido' : '🤍 Curtir';
+      likeBtn.onclick = () => toggleLike(id);
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ====== VIDEO PLAYER ======
+    async function playItem(id, epName = '') {
+      const item = state.catalog.find(i => i.id === id);
+      if (!item) return;
+
+      // Salva em Continuar Assistindo
+      state.continueWatching = [id, ...state.continueWatching.filter(i => i !== id)].slice(0, 10);
+      saveStore('kono_continue', state.continueWatching);
+
+      document.getElementById('playerTitle').textContent = epName ? `${item.title} — ${epName}` : item.title;
+      const container = document.getElementById('playerContainer');
+      container.innerHTML = '<div class="text-white/70 text-sm">Carregando player em alta definição...</div>';
+
+      const modal = document.getElementById('playerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      // Se for item do TMDB, busca o trailer oficial no YouTube
+      if (item.tmdbId && state.tmdbKey) {
+        const ytKey = await fetchTmdbTrailer(item.tmdbId, item.type, state.tmdbKey);
+        if (ytKey) {
+          container.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytKey}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+          renderCatalog();
+          return;
+        }
+      }
+
+      const videoSrc = item.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+      container.innerHTML = `<video class="w-full h-full outline-none" controls autoplay playsinline src="${videoSrc}"></video>`;
+      renderCatalog();
+    }
+
+    function closePlayer() {
+      document.getElementById('playerContainer').innerHTML = '';
+      const modal = document.getElementById('playerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ====== CONFIGURAÇÕES & TMDB API ======
+    function openSettings() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveTmdbKey() {
+      const key = document.getElementById('tmdbKeyInput').value.trim();
+      if (!key) return showToast('Cole uma chave API válida.');
+      state.tmdbKey = key;
+      saveStore('kono_tmdb', key);
+      showToast('Conectando ao catálogo real...');
+      const ok = await fetchTmdbCatalog(key);
+      if (ok) {
+        renderAll();
+        closeSettings();
+        showToast('Catálogo real carregado com sucesso!');
+      } else {
+        showToast('Chave inválida ou erro de rede.');
+      }
+    }
+
+    function clearTmdbKey() {
+      state.tmdbKey = '';
+      saveStore('kono_tmdb', '');
+      document.getElementById('tmdbKeyInput').value = '';
+      state.catalog = [...DEMO_CATALOG];
+      renderAll();
+      showToast('Catálogo demonstrativo restaurado.');
+    }
+
+    async function fetchTmdbCatalog(apiKey) {
+      try {
+        const res = await fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${apiKey}&language=pt-BR`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        const mapped = data.results.filter(r => r.media_type === 'movie' || r.media_type === 'tv').map(r => ({
+          id: 'tmdb_' + r.id,
+          tmdbId: r.id,
+          title: r.title || r.name,
+          type: r.media_type === 'tv' ? 'series' : 'movie',
+          genre: r.media_type === 'tv' ? 'Série em Alta' : 'Filme em Alta',
+          year: (r.release_date || r.first_air_date || '2026').slice(0, 4),
+          rating: (r.vote_average || 8.5).toFixed(1),
+          duration: r.media_type === 'tv' ? 'Série' : 'Filme HD',
+          desc: r.overview || 'Sinopse disponível no catálogo oficial do Kono TV.',
+          poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : makePoster('#141e30', '#243b55', 'KONO TV'),
+          backdrop: r.backdrop_path ? `https://image.tmdb.org/t/p/original${r.backdrop_path}` : makePoster('#000000', '#1c1c1e', 'KONO TV'),
+          episodes: r.media_type === 'tv' ? ['Trailer Oficial / Piloto'] : null
+        }));
+        if (mapped.length) state.catalog = mapped;
+        return true;
+      } catch { return false; }
+    }
+
+    async function fetchTmdbTrailer(tmdbId, type, apiKey) {
+      try {
+        const endpoint = type === 'series' ? 'tv' : 'movie';
+        let res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${tmdbId}/videos?api_key=${apiKey}&language=pt-BR`);
+        let data = await res.json();
+        if (!data.results?.length) {
+          res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${tmdbId}/videos?api_key=${apiKey}&language=en-US`);
+          data = await res.json();
+        }
+        const vid = data.results?.find(v => v.site === 'YouTube');
+        return vid ? vid.key : null;
+      } catch { return null; }
+    }
+
+    // ====== NOTIFICAÇÃO TOAST ======
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-3'), 2600);
+    }
+  </script>
+</body>
+</html>
